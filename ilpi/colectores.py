@@ -93,15 +93,17 @@ def fetch_openmeteo(lat, lon, past_days, forecast_days=4):
     params = {"latitude": lat, "longitude": lon, "hourly": list(VARS_OM.values()),
               "models": list(MODELOS_OM.values()), "timezone": ZONA, "wind_speed_unit": "kmh",
               "past_days": past_days, "forecast_days": forecast_days}
-    try:
-        r = requests.get("https://api.open-meteo.com/v1/forecast", params=params, timeout=30)
-        if r.status_code != 200:
-            print(f"[Open-Meteo] HTTP {r.status_code}")
-            return {}, np.nan
-        return parse_openmeteo(r.json())
-    except Exception as e:
-        print(f"[Open-Meteo] {e}")
-        return {}, np.nan
+    import time
+    for intento in range(5):                       # reintentos con espera: Open-Meteo limita las consultas (HTTP 429)
+        try:
+            r = requests.get("https://api.open-meteo.com/v1/forecast", params=params, timeout=30)
+            if r.status_code == 200:
+                return parse_openmeteo(r.json())
+            print(f"[Open-Meteo] HTTP {r.status_code} (intento {intento + 1}/5)")
+        except Exception as e:
+            print(f"[Open-Meteo] {e} (intento {intento + 1}/5)")
+        time.sleep(15 * (intento + 1))
+    return {}, np.nan
 
 
 # ------------------------------------------------------------------ WRF-SMN (AWS S3 abierto)

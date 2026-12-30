@@ -74,6 +74,10 @@ def main():
                 reg_modelo.append(c[c["Fecha"] < hoy].assign(Fuente="ECMWF"))
     if not reg_modelo or not pron:
         raise SystemExit("Sin datos de Open-Meteo: no se emite indice hoy (el estado no se modifica).")
+    con_datos = {p for df in pron for p in df["Punto"].unique()}
+    faltan = [p for p in PUNTOS if p not in con_datos]
+    if faltan:                                     # no publicar una pagina incompleta: se conserva la anterior
+        raise SystemExit(f"Open-Meteo no entrego datos para {', '.join(faltan)}: no se emite indice hoy (el estado no se modifica).")
     reg_modelo, pron = pd.concat(reg_modelo), pd.concat(pron)
     pron = pron[pron["Fecha"] <= hoy + pd.Timedelta(days=DIAS_PRON)]
 
